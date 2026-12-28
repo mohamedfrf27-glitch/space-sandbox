@@ -1,0 +1,41 @@
+name: Build Offline APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Unzip App Files
+        run: |
+          mkdir -p www
+          unzip -o "space Z.zip" -d temp_unzip
+          # ينقل الملفات لمجلد www سواء كانت داخل مجلد فرعي أو مباشرة
+          INDEX_DIR=$(dirname "$(find temp_unzip -name 'index.html' | head -n 1)")
+          cp -r "$INDEX_DIR"/* www/
+          rm -rf temp_unzip
+
+      - name: Initialize Capacitor & Build APK
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Space Sandbox" "com.ryan.spacesandbox" --web-dir=www
+          npx cap add android
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
