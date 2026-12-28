@@ -17,13 +17,28 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Unzip App Files
+      - name: Unzip & Prepare Web App (Auto-Fix White Screen)
         run: |
-          mkdir -p www
+          mkdir -p temp_unzip www
           unzip -o "space Z.zip" -d temp_unzip
-          # ينقل الملفات لمجلد www سواء كانت داخل مجلد فرعي أو مباشرة
-          INDEX_DIR=$(dirname "$(find temp_unzip -name 'index.html' | head -n 1)")
-          cp -r "$INDEX_DIR"/* www/
+
+          # إذا كان الملف فيه كود خام (package.json) نبنيه تلقائياً
+          if find temp_unzip -name "package.json" | grep -q .; then
+            PROJ_DIR=$(dirname "$(find temp_unzip -name 'package.json' | head -n 1)")
+            cd "$PROJ_DIR"
+            npm install
+            npx vite build --base=./ || npm run build
+            cd -
+            cp -r "$PROJ_DIR/dist"/* www/
+          else
+            # إذا كان الملف جاهز (dist) ننسخه مباشرة
+            INDEX_DIR=$(dirname "$(find temp_unzip -name 'index.html' | head -n 1)")
+            cp -r "$INDEX_DIR"/* www/
+          fi
+
+          # إصلاح مسارات الملفات لتجنب الشاشة البيضاء في أندرويد
+          sed -i 's|src="/|src="./|g' www/index.html
+          sed -i 's|href="/|href="./|g' www/index.html
           rm -rf temp_unzip
 
       - name: Initialize Capacitor & Build APK
