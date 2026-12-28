@@ -44,7 +44,8 @@ jobs:
       - name: Initialize Capacitor & Build APK
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install --legacy-peer-deps
+
           npx cap init "Space Sandbox" "com.ryan.spacesandbox" --web-dir=www
           npx cap add android
           npx cap sync android
